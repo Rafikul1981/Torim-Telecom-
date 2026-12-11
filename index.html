@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Torim Telecom | Admin Panel</title>
+  <style>
+    :root{--blue:#1456c0;--navy:#102b55;--bg:#f3f6fb;--card:#fff;--text:#172033;--muted:#68758a;--border:#e3e9f2;--green:#138a52;--red:#c0392b}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+    header{background:linear-gradient(120deg,var(--navy),var(--blue));color:white;padding:18px 16px}
+    .wrap{max-width:1100px;margin:auto;padding:16px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    h1{font-size:23px;margin:0} h2{font-size:19px;margin:0 0 14px} h3{font-size:16px;margin:0 0 10px}
+    .muted{color:var(--muted);font-size:13px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 3px 12px #102b5508}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+    .stat{padding:16px;border-radius:12px;background:#f7f9fd;border:1px solid var(--border)}
+    .stat strong{display:block;font-size:24px;margin-top:6px;color:var(--navy)}
+    label{display:block;font-size:14px;font-weight:600;margin:10px 0 5px}
+    input,select,textarea{width:100%;padding:11px;border:1px solid #cfd8e6;border-radius:9px;font:inherit;background:white}
+    button{border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:white;font:inherit;font-weight:600;cursor:pointer;margin-top:10px}
+    button.secondary{background:#e8eef8;color:var(--navy)} button.danger{background:var(--red)}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .row>*{flex:1}
+    .tabs{display:flex;gap:8px;overflow:auto;padding:5px 0}
+    .tabs button{white-space:nowrap;margin:0}
+    .tabs button.active{background:var(--navy)}
+    .hidden{display:none!important}
+    .tablewrap{overflow-x:auto}
+    table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px}
+    th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left}
+    th{background:#f5f7fb}
+    .msg{padding:10px;border-radius:8px;margin:10px 0;font-size:14px}
+    .ok{background:#e7f7ef;color:#12633d}.err{background:#fff0ef;color:#a1261d}
+    .pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#e9f0ff;color:#174b9d;font-size:12px}
+    footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+    @media(max-width:600px){h1{font-size:20px}.wrap{padding:10px}.card{padding:13px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div><h1>Torim Telecom</h1><div>সুপার অ্যাডমিন ড্যাশবোর্ড</div></div>
+    <div id="userArea" class="hidden"><span id="userEmail"></span> <button class="secondary" id="logoutBtn">লগআউট</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="loginCard" class="card">
+    <h2>অ্যাডমিন লগইন</h2>
+    <p class="muted">আপনার Firebase Authentication-এ তৈরি করা Email ও Password ব্যবহার করুন।</p>
+    <label for="email">ইমেইল</label><input id="email" type="email" autocomplete="username" placeholder="আপনার ইমেইল">
+    <label for="password">পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড">
+    <button id="loginBtn">লগইন করুন</button>
+    <div id="loginMsg" aria-live="polite"></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div id="notice" aria-live="polite"></div>
+    <div class="grid">
+      <div class="stat">মোট গ্রাহক<strong id="customerCount">০</strong></div>
+      <div class="stat">মোট এজেন্ট<strong id="agentCount">০</strong></div>
+      <div class="stat">মোট রিচার্জ<strong id="rechargeTotal">৳০</strong></div>
+      <div class="stat">মোট কমিশন (২%)<strong id="commissionTotal">৳০</strong></div>
+    </div>
+
+    <nav class="tabs">
+      <button class="active" data-tab="dashboard">ড্যাশবোর্ড</button>
+      <button data-tab="customers">গ্রাহক</button>
+      <button data-tab="agents">এজেন্ট</button>
+      <button data-tab="recharge">রিচার্জ</button>
+      <button data-tab="accounts">আয়-ব্যয়</button>
+      <button data-tab="history">লেনদেন</button>
+    </nav>
+
+    <section id="tab-dashboard" class="card tab">
+      <h2>স্বাগতম</h2>
+      <p>Torim Telecom ব্যবস্থাপনা প্যানেলে আপনাকে স্বাগতম। বাম/উপরের ট্যাব থেকে গ্রাহক, এজেন্ট, রিচার্জ এবং হিসাব পরিচালনা করুন।</p>
+      <p class="muted">কমিশন হার: ২%। প্রতিটি রিচার্জের সময় কমিশন হিসাব হবে।</p>
+    </section>
+
+    <section id="tab-customers" class="card tab hidden">
+      <h2>নতুন গ্রাহক যোগ করুন</h2>
+      <div class="grid">
+        <div><label>গ্রাহকের নাম</label><input id="cName" placeholder="নাম"></div>
+        <div><label>মোবাইল নম্বর</label><input id="cPhone" inputmode="tel" placeholder="01XXXXXXXXX"></div>
+        <div><label>ঠিকানা</label><input id="cAddress" placeholder="ঠিকানা"></div>
+      </div>
+      <button id="addCustomerBtn">গ্রাহক সংরক্ষণ</button>
+      <h3 style="margin-top:22px">গ্রাহক তালিকা</h3><div class="tablewrap"><table><thead><tr><th>নাম</th><th>মোবাইল</th><th>ঠিকানা</th><th>তারিখ</th></tr></thead><tbody id="customersBody"></tbody></table></div>
+    </section>
+
+    <section id="tab-agents" class="card tab hidden">
+      <h2>নতুন এজেন্ট যোগ করুন</h2>
+      <div class="grid">
+        <div><label>এজেন্টের নাম</label><input id="aName" placeholder="নাম"></div>
+        <div><label>মোবাইল নম্বর</label><input id="aPhone" inputmode="tel" placeholder="01XXXXXXXXX"></div>
+        <div><label>এলাকা</label><input id="aArea" placeholder="এলাকা"></div>
+      </div>
+      <button id="addAgentBtn">এজেন্ট সংরক্ষণ</button>
+      <h3 style="margin-top:22px">এজেন্ট তালিকা</h3><div class="tablewrap"><table><thead><tr><th>নাম</th><th>মোবাইল</th><th>এলাকা</th><th>তারিখ</th></tr></thead><tbody id="agentsBody"></tbody></table></div>
+    </section>
+
+    <section id="tab-recharge" class="card tab hidden">
+      <h2>রিচার্জ এন্ট্রি</h2>
+      <div class="grid">
+        <div><label>গ্রাহক</label><select id="rCustomer"><option value="">গ্রাহক নির্বাচন</option></select></div>
+        <div><label>এজেন্ট</label><select id="rAgent"><option value="">এজেন্ট নির্বাচন (ঐচ্ছিক)</option></select></div>
+        <div><label>রিচার্জের পরিমাণ (টাকা)</label><input id="rAmount" type="number" min="1" step="0.01" placeholder="যেমন ১০০"></div>
+      </div>
+      <button id="addRechargeBtn">রিচার্জ সংরক্ষণ</button>
+      <p class="muted">এজেন্ট নির্বাচন করলে রিচার্জের ২% কমিশন স্বয়ংক্রিয়ভাবে হিসাব হবে।</p>
+    </section>
+
+    <section id="tab-accounts" class="card tab hidden">
+      <h2>আয়-ব্যয় এন্ট্রি</h2>
+      <div class="grid">
+        <div><label>ধরন</label><select id="entryType"><option value="income">আয়</option><option value="expense">ব্যয়</option></select></div>
+        <div><label>পরিমাণ (টাকা)</label><input id="entryAmount" type="number" min="1" step="0.01" placeholder="পরিমাণ"></div>
+        <div><label>বিবরণ</label><input id="entryNote" placeholder="কিসের আয়/ব্যয়"></div>
+      </div>
+      <button id="addEntryBtn">হিসাব সংরক্ষণ</button>
+      <div class="grid" style="margin-top:18px">
+        <div class="stat">মোট আয়<strong id="incomeTotal">৳০</strong></div>
+        <div class="stat">মোট ব্যয়<strong id="expenseTotal">৳০</strong></div>
+        <div class="stat">নিট আয়<strong id="netTotal">৳০</strong></div>
+      </div>
+    </section>
+
+    <section id="tab-history" class="card tab hidden">
+      <h2>সাম্প্রতিক লেনদেন</h2>
+      <div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th>পরিমাণ</th><th>কমিশন</th></tr></thead><tbody id="historyBody"></tbody></table></div>
+    </section>
+  </section>
+</main>
+<footer>Torim Telecom · Admin Management</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCVf7EQDF-_c6ZD-uNSA0H6OmGaJMtn_f8",
+    authDomain: "torim-telecom.firebaseapp.com",
+    projectId: "torim-telecom",
+    storageBucket: "torim-telecom.firebasestorage.app",
+    messagingSenderId: "686037464194",
+    appId: "1:686037464194:web:20266663de47251561f09b",
+    measurementId: "G-1HR1ESGXGJ"
+  };
+  const ADMIN_UID = "BDUyR6CZhZTHS6hToJ5EglR70Ji1";
+  const COMMISSION_RATE = 0.02;
+
+  const $ = id => document.getElementById(id);
+  const money = n => "৳" + Number(n || 0).toLocaleString("bn-BD", {maximumFractionDigits:2});
+  const dateText = value => {
+    const d = value && value.toDate ? value.toDate() : new Date(value || Date.now());
+    return d.toLocaleString("bn-BD");
+  };
+  const show = (id, yes) => $(id).classList.toggle("hidden", !yes);
+  const message = (id, text, type="ok") => {
+    $(id).innerHTML = "";
+    const div = document.createElement("div");
+    div.className = "msg " + type;
+    div.textContent = text;
+    $(id).appendChild(div);
+  };
+
+  let auth, db, currentUser = null;
+  let customers = [], agents = [], transactions = [], entries = [];
+  let unsubscribers = [];
+
+  try {
+    if (!window.firebase) throw new Error("Firebase SDK লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।");
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+  } catch (e) {
+    message("loginMsg", e.message, "err");
+    return;
+  }
+
+  $("loginBtn").addEventListener("click", async () => {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    if (!email || !password) return message("loginMsg", "ইমেইল ও পাসওয়ার্ড লিখুন।", "err");
+    $("loginBtn").disabled = true;
+    try {
+      await auth.signInWithEmailAndPassword(email, password);
+    } catch (e) {
+      message("loginMsg", "লগইন হয়নি: " + friendlyError(e), "err");
+    } finally { $("loginBtn").disabled = false; }
+  });
+  $("password").addEventListener("keydown", e => { if(e.key === "Enter") $("loginBtn").click(); });
+  $("logoutBtn").addEventListener("click", () => auth.signOut());
+
+  function friendlyError(e) {
+    const map = {
+      "auth/invalid-credential":"ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
+      "auth/user-not-found":"এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি।",
+      "auth/wrong-password":"পাসওয়ার্ড সঠিক নয়।",
+      "auth/too-many-requests":"অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+      "permission-denied":"Firestore Rules অনুমতি দেয়নি। Firebase Rules পরীক্ষা করুন।",
+      "unavailable":"সার্ভার পাওয়া যাচ্ছে না। ইন্টারনেট পরীক্ষা করুন।"
+    };
+    return map[e.code] || e.message || "অজানা সমস্যা";
+  }
+
+  auth.onAuthStateChanged(async user => {
+    stopListeners();
+    currentUser = user;
+    if (!user) {
+      show("loginCard", true); show("app", false); show("userArea", false);
+      return;
+    }
+    if (user.uid !== ADMIN_UID) {
+      await auth.signOut();
+      message("loginMsg", "এই অ্যাকাউন্টটি Super Admin হিসেবে অনুমোদিত নয়।", "err");
+      return;
+    }
+    show("loginCard", false); show("app", true); show("userArea", true);
+    $("userEmail").textContent = user.email || "Admin";
+    startListeners();
+  });
+
+  function stopListeners(){ unsubscribers.forEach(fn => fn()); unsubscribers=[]; }
+  function startListeners(){
+    const watch = (collection, callback) => {
+      const unsub = db.collection(collection).orderBy("createdAt","desc").onSnapshot(
+        snap => callback(snap.docs.map(d => ({id:d.id,...d.data()}))),
+        err => message("notice", "ডেটা লোড হয়নি: " + friendlyError(err), "err")
+      );
+      unsubscribers.push(unsub);
+    };
+    watch("customers", data => { customers=data; renderCustomers(); fillSelects(); renderStats(); });
+    watch("agents", data => { agents=data; renderAgents(); fillSelects(); renderStats(); });
+    watch("transactions", data => { transactions=data; renderHistory(); renderStats(); });
+    watch("accounts", data => { entries=data; renderStats(); });
+  }
+
+  function safeCell(tr, value){
+    const td=document.createElement("td"); td.textContent=value == null ? "" : String(value); tr.appendChild(td);
+  }
+  function renderCustomers(){
+    const body=$("customersBody"); body.innerHTML="";
+    customers.forEach(c=>{const tr=document.createElement("tr"); safeCell(tr,c.name); safeCell(tr,c.phone); safeCell(tr,c.address); safeCell(tr,dateText(c.createdAt)); body.appendChild(tr);});
+    if(!customers.length) body.innerHTML='<tr><td colspan="4">এখনো কোনো গ্রাহক নেই।</td></tr>';
+  }
+  function renderAgents(){
+    const body=$("agentsBody"); body.innerHTML="";
+    agents.forEach(a=>{const tr=document.createElement("tr"); safeCell(tr,a.name); safeCell(tr,a.phone); safeCell(tr,a.area); safeCell(tr,dateText(a.createdAt)); body.appendChild(tr);});
+    if(!agents.length) body.innerHTML='<tr><td colspan="4">এখনো কোনো এজেন্ট নেই।</td></tr>';
+  }
+  function fillSelects(){
+    const fill=(id,items,placeholder)=>{const s=$(id),old=s.value;s.innerHTML="";const first=document.createElement("option");first.value="";first.textContent=placeholder;s.appendChild(first);
+      items.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name+(x.phone?" · "+x.phone:"");s.appendChild(o);});if(items.some(x=>x.id===old))s.value=old;};
+    fill("rCustomer",customers,"গ্রাহক নির্বাচন"); fill("rAgent",agents,"এজেন্ট নির্বাচন (ঐচ্ছিক)");
+  }
+  function renderStats(){
+    $("customerCount").textContent=customers.length.toLocaleString("bn-BD");
+    $("agentCount").textContent=agents.length.toLocaleString("bn-BD");
+    const recharge=transactions.filter(t=>t.type==="recharge").reduce((s,t)=>s+Number(t.amount||0),0);
+    const commission=transactions.reduce((s,t)=>s+Number(t.commission||0),0);
+    const income=entries.filter(x=>x.type==="income").reduce((s,x)=>s+Number(x.amount||0),0);
+    const expense=entries.filter(x=>x.type==="expense").reduce((s,x)=>s+Number(x.amount||0),0);
+    $("rechargeTotal").textContent=money(recharge); $("commissionTotal").textContent=money(commission);
+    $("incomeTotal").textContent=money(income); $("expenseTotal").textContent=money(expense); $("netTotal").textContent=money(income-expense);
+  }
+  function renderHistory(){
+    const body=$("historyBody");body.innerHTML="";
+    transactions.slice(0,100).forEach(t=>{const tr=document.createElement("tr");safeCell(tr,dateText(t.createdAt));safeCell(tr,t.type==="recharge"?"রিচার্জ":t.type||"");safeCell(tr,t.description||"");safeCell(tr,money(t.amount));safeCell(tr,money(t.commission));body.appendChild(tr);});
+    entries.slice(0,100).forEach(x=>{const tr=document.createElement("tr");safeCell(tr,dateText(x.createdAt));safeCell(tr,x.type==="income"?"আয়":"ব্যয়");safeCell(tr,x.note||"");safeCell(tr,money(x.amount));safeCell(tr,"—");body.appendChild(tr);});
+    if(!transactions.length&&!entries.length) body.innerHTML='<tr><td colspan="5">এখনো কোনো লেনদেন নেই।</td></tr>';
+  }
+
+  async function addDocument(collection, data){
+    if(!currentUser || currentUser.uid!==ADMIN_UID) throw new Error("অনুমোদিত অ্যাডমিন লগইন নেই।");
+    await db.collection(collection).add({...data, createdAt:firebase.firestore.FieldValue.serverTimestamp(), createdBy:currentUser.uid});
+  }
+  $("addCustomerBtn").addEventListener("click", async ()=>{
+    const name=$("cName").value.trim(),phone=$("cPhone").value.trim(),address=$("cAddress").value.trim();
+    if(!name||!phone) return message("notice","গ্রাহকের নাম ও মোবাইল নম্বর দিন।","err");
+    try{await addDocument("customers",{name,phone,address});$("cName").value=$("cPhone").value=$("cAddress").value="";message("notice","গ্রাহক সংরক্ষণ হয়েছে।");}
+    catch(e){message("notice","সংরক্ষণ হয়নি: "+friendlyError(e),"err");}
+  });
+  $("addAgentBtn").addEventListener("click", async ()=>{
+    const name=$("aName").value.trim(),phone=$("aPhone").value.trim(),area=$("aArea").value.trim();
+    if(!name||!phone) return message("notice","এজেন্টের নাম ও মোবাইল নম্বর দিন।","err");
+    try{await addDocument("agents",{name,phone,area});$("aName").value=$("aPhone").value=$("aArea").value="";message("notice","এজেন্ট সংরক্ষণ হয়েছে।");}
+    catch(e){message("notice","সংরক্ষণ হয়নি: "+friendlyError(e),"err");}
+  });
+  $("addRechargeBtn").addEventListener("click", async ()=>{
+    const customerId=$("rCustomer").value,agentId=$("rAgent").value,amount=Number($("rAmount").value);
+    if(!customerId||!Number.isFinite(amount)||amount<=0) return message("notice","গ্রাহক নির্বাচন করুন এবং সঠিক রিচার্জের পরিমাণ দিন।","err");
+    const customer=customers.find(x=>x.id===customerId),agent=agents.find(x=>x.id===agentId);
+    const commission=agent?Number((amount*COMMISSION_RATE).toFixed(2)):0;
+    try{await addDocument("transactions",{type:"recharge",customerId,customerName:customer?.name||"",agentId:agentId||null,agentName:agent?.name||"",amount,commission,description:"গ্রাহক: "+(customer?.name||"")+(agent?" | এজেন্ট: "+agent.name:"")});$("rAmount").value="";message("notice","রিচার্জ এন্ট্রি সংরক্ষণ হয়েছে। কমিশন: "+money(commission));}
+    catch(e){message("notice","রিচার্জ সংরক্ষণ হয়নি: "+friendlyError(e),"err");}
+  });
+  $("addEntryBtn").addEventListener("click", async ()=>{
+    const type=$("entryType").value,amount=Number($("entryAmount").value),note=$("entryNote").value.trim();
+    if(!Number.isFinite(amount)||amount<=0||!note) return message("notice","সঠিক পরিমাণ ও বিবরণ লিখুন।","err");
+    try{await addDocument("accounts",{type,amount,note});$("entryAmount").value=$("entryNote").value="";message("notice","হিসাব সংরক্ষণ হয়েছে।");}
+    catch(e){message("notice","হিসাব সংরক্ষণ হয়নি: "+friendlyError(e),"err");}
+  });
+
+  document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));
+    document.querySelectorAll(".tab").forEach(s=>s.classList.add("hidden"));
+    $("tab-"+btn.dataset.tab).classList.remove("hidden");
+  }));
+})();
+</script>
+</body>
+</html>
