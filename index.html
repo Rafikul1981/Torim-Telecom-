@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Torim Telecom | Admin Panel</title>
+  <title>Torim Telecom</title>
   <style>
     :root{--blue:#1456c0;--navy:#102b55;--bg:#f3f6fb;--card:#fff;--text:#172033;--muted:#68758a;--border:#e3e9f2;--green:#138a52;--red:#c0392b}
     *{box-sizing:border-box}
@@ -28,6 +28,7 @@
     .tabs button{white-space:nowrap;margin:0}
     .tabs button.active{background:var(--navy)}
     .hidden{display:none!important}
+    #recaptcha-container{min-height:0} #customerLoginCard{max-width:560px} #otpArea{margin-top:12px}
     .tablewrap{overflow-x:auto}
     table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px}
     th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left}
@@ -42,12 +43,42 @@
 <body>
 <header>
   <div class="wrap top">
-    <div><h1>Torim Telecom</h1><div>সুপার অ্যাডমিন ড্যাশবোর্ড</div></div>
+    <div><h1>Torim Telecom</h1><div>Telecom Service Portal</div></div>
     <div id="userArea" class="hidden"><span id="userEmail"></span> <button class="secondary" id="logoutBtn">লগআউট</button></div>
   </div>
 </header>
 
 <main class="wrap">
+  <section id="customerLoginCard" class="card">
+    <h2>গ্রাহক লগইন / নতুন নিবন্ধন</h2>
+    <p class="muted">মোবাইল নম্বরে OTP পাঠিয়ে নতুন অ্যাকাউন্ট তৈরি অথবা লগইন করুন।</p>
+    <label for="customerName">আপনার নাম (নতুন গ্রাহকের জন্য)</label>
+    <input id="customerName" type="text" autocomplete="name" placeholder="আপনার নাম">
+    <label for="customerPhone">মোবাইল নম্বর</label>
+    <input id="customerPhone" type="tel" inputmode="tel" placeholder="01XXXXXXXXX">
+    <div id="recaptcha-container" style="margin:12px 0"></div>
+    <button id="sendOtpBtn">OTP পাঠান</button>
+    <div id="otpArea" class="hidden">
+      <label for="customerOtp">SMS-এ পাওয়া OTP</label>
+      <input id="customerOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="৬ সংখ্যার OTP">
+      <button id="verifyOtpBtn">OTP যাচাই করে প্রবেশ করুন</button>
+    </div>
+    <div id="customerLoginMsg" aria-live="polite"></div>
+  </section>
+
+  <section id="customerPanel" class="hidden">
+    <div class="card">
+      <div class="row">
+        <div><h2>Customer Dashboard</h2><div class="muted">স্বাগতম, <span id="customerDisplayName">গ্রাহক</span></div></div>
+        <button class="secondary" id="customerLogoutBtn">লগআউট</button>
+      </div>
+      <div class="stat" style="margin-top:12px">নিবন্ধিত মোবাইল<strong id="customerDisplayPhone">—</strong></div>
+      <h3 style="margin-top:20px">আপনার অ্যাকাউন্ট</h3>
+      <p class="muted">আপনার অ্যাকাউন্ট তৈরি হয়েছে। Wallet ও রিচার্জ সুবিধা পরবর্তী ধাপে নিরাপদভাবে যুক্ত করা হবে।</p>
+      <div class="msg ok">মোবাইল OTP যাচাই সফল হয়েছে।</div>
+    </div>
+  </section>
+
   <section id="loginCard" class="card">
     <h2>অ্যাডমিন লগইন</h2>
     <p class="muted">আপনার Firebase Authentication-এ তৈরি করা Email ও Password ব্যবহার করুন।</p>
@@ -172,6 +203,9 @@
   };
 
   let auth, db, currentUser = null;
+  let confirmationResult = null;
+  let recaptchaVerifier = null;
+  let pendingCustomerName = "";
   let customers = [], agents = [], transactions = [], entries = [];
   let unsubscribers = [];
 
@@ -211,23 +245,116 @@
     return map[e.code] || e.message || "অজানা সমস্যা";
   }
 
+  function normalizeBdPhone(raw) {
+    let phone = String(raw || "").replace(/[\s-]/g, "");
+    if (phone.startsWith("+")) return phone;
+    if (phone.startsWith("880")) return "+" + phone;
+    if (phone.startsWith("0")) return "+88" + phone;
+    return phone;
+  }
+
+  $("sendOtpBtn").addEventListener("click", async () => {
+    const phone = normalizeBdPhone($("customerPhone").value);
+    pendingCustomerName = $("customerName").value.trim();
+    if (!/^\+8801[3-9]\d{8}$/.test(phone)) {
+      return message("customerLoginMsg", "সঠিক বাংলাদেশি মোবাইল নম্বর লিখুন। উদাহরণ: 01XXXXXXXXX", "err");
+    }
+    $("sendOtpBtn").disabled = true;
+    try {
+      if (!recaptchaVerifier) {
+        recaptchaVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", {
+          size: "normal",
+          callback: () => {}
+        });
+        await recaptchaVerifier.render();
+      }
+      confirmationResult = await auth.signInWithPhoneNumber(phone, recaptchaVerifier);
+      show("otpArea", true);
+      message("customerLoginMsg", "OTP পাঠানো হয়েছে। SMS থেকে কোড লিখুন।");
+    } catch (e) {
+      message("customerLoginMsg", "OTP পাঠানো যায়নি: " + friendlyError(e), "err");
+      try { if (recaptchaVerifier) await recaptchaVerifier.clear(); } catch (_) {}
+      recaptchaVerifier = null;
+    } finally {
+      $("sendOtpBtn").disabled = false;
+    }
+  });
+
+  $("verifyOtpBtn").addEventListener("click", async () => {
+    const code = $("customerOtp").value.trim();
+    if (!confirmationResult) return message("customerLoginMsg", "আগে OTP পাঠান।", "err");
+    if (!/^\d{6}$/.test(code)) return message("customerLoginMsg", "৬ সংখ্যার OTP লিখুন।", "err");
+    $("verifyOtpBtn").disabled = true;
+    try {
+      const result = await confirmationResult.confirm(code);
+      const user = result.user;
+      const profileRef = db.collection("customerProfiles").doc(user.uid);
+      const profileSnap = await profileRef.get();
+      const profileData = {
+        uid: user.uid,
+        phone: user.phoneNumber || normalizeBdPhone($("customerPhone").value),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if (!profileSnap.exists) {
+        profileData.name = pendingCustomerName || "নতুন গ্রাহক";
+        profileData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+      } else if (pendingCustomerName) {
+        profileData.name = pendingCustomerName;
+      }
+      await profileRef.set(profileData, { merge: true });
+      message("customerLoginMsg", "লগইন সফল হয়েছে।");
+      confirmationResult = null;
+    } catch (e) {
+      message("customerLoginMsg", "OTP যাচাই বা প্রোফাইল সংরক্ষণ হয়নি: " + friendlyError(e), "err");
+    } finally {
+      $("verifyOtpBtn").disabled = false;
+    }
+  });
+
+  $("customerLogoutBtn").addEventListener("click", () => auth.signOut());
+
   auth.onAuthStateChanged(async user => {
     stopListeners();
     currentUser = user;
     if (!user) {
-      show("loginCard", true); show("app", false); show("userArea", false);
+      show("loginCard", true);
+      show("customerLoginCard", true);
+      show("customerPanel", false);
+      show("app", false);
+      show("userArea", false);
       return;
     }
-    if (user.uid !== ADMIN_UID) {
-      await auth.signOut();
-      message("loginMsg", "এই অ্যাকাউন্টটি Super Admin হিসেবে অনুমোদিত নয়।", "err");
+    if (user.uid === ADMIN_UID) {
+      show("loginCard", false);
+      show("customerLoginCard", false);
+      show("customerPanel", false);
+      show("app", true);
+      show("userArea", true);
+      $("userEmail").textContent = user.email || "Admin";
+      startListeners();
       return;
     }
-    show("loginCard", false); show("app", true); show("userArea", true);
-    $("userEmail").textContent = user.email || "Admin";
-    startListeners();
+    if (user.phoneNumber) {
+      show("loginCard", false);
+      show("customerLoginCard", false);
+      show("app", false);
+      show("userArea", false);
+      show("customerPanel", true);
+      $("customerDisplayPhone").textContent = user.phoneNumber;
+      try {
+        const snap = await db.collection("customerProfiles").doc(user.uid).get();
+        $("customerDisplayName").textContent = snap.exists && snap.data().name ? snap.data().name : "গ্রাহক";
+      } catch (e) {
+        $("customerDisplayName").textContent = "গ্রাহক";
+        message("customerLoginMsg", "প্রোফাইল পড়া যায়নি: " + friendlyError(e), "err");
+      }
+      return;
+    }
+    await auth.signOut();
+    show("loginCard", true);
+    show("customerLoginCard", true);
+    message("loginMsg", "এই অ্যাকাউন্টটি Admin বা Phone Customer হিসেবে অনুমোদিত নয়।", "err");
   });
-
   function stopListeners(){ unsubscribers.forEach(fn => fn()); unsubscribers=[]; }
   function startListeners(){
     const watch = (collection, callback) => {
