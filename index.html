@@ -2,7 +2,9 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" 
+content="width=device-width,
+initial-scale=1">
 <title>Torim Telecom</title>
 
 
@@ -11,7 +13,7 @@
 <head>
 <meta charset="UTF-8">
 <meta charset="UTF-8">
-<meta name="google-site-verification" content=">
+<meta name="
  charset="UTF-8">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -109,10 +111,11 @@
   <div id="walletMessage" aria-live="polite"></div>
 </div>
 
-  <section id="customerPanel" class="hidden">walletShowCustomer();
+ <section id="customerPanel" class="hidden"> 
     <div class="card">
       <div class="row">
-        <div><h2>Customer Dashboard</h2><div class="muted">স্বাগতম, <span id="customerDisplayName">গ্রাহক</span></div></div>
+        <div><h2>Customer Dashboard</h2><div class="muted">স্বাগতম, <span id="customerDisplayName">গ্রাহক</span></div></div><div class="card">
+  <h2>আমার Wallet</h2>
         <button class="secondary" id="customerLogoutBtn">লগআউট</button>
       </div>
       <div class="stat" style="margin-top:12px">নিবন্ধিত মোবাইল<strong id="customerDisplayPhone">—</strong></div>
@@ -148,6 +151,23 @@
       <button data-tab="accounts">আয়-ব্যয়</button>
       <button data-tab="history">লেনদেন</button>
     </nav>
+<section id="tab-wallet" class="card tab hidden">
+  <h2>Wallet Management</h2>
+  <label>গ্রাহকের Firebase UID</label>
+  <input id="adminWalletUid" placeholder="Customer UID">
+
+  <label>টাকার পরিমাণ</label>
+  <input id="adminWalletAmount" type="number" min="1">
+
+  <button id="adminWalletAddBtn">Wallet-এ টাকা যোগ করুন</button>
+  <div id="adminWalletMessage"></div>
+
+  <hr>
+  <h3>অপেক্ষমাণ পেমেন্ট অনুরোধ</h3>
+  <button id="walletRefreshBtn">রিফ্রেশ করুন</button>
+  <div id="walletPendingList"></div>
+</section>
+
 
     <section id="tab-dashboard" class="card tab">
       <h2>স্বাগতম</h2>
