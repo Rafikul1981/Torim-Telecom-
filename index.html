@@ -249,10 +249,8 @@
   let pendingCustomerName = "";
   let customers = [], agents = [], transactions = [], entries = [];
   let unsubscribers = [];
-
-  // ===== TORIM TELECOM WALLET =====
-
-  async function walletGetBalance(uid) {
+ // ===== TORIM TELECOM WALLET =====
+ async function walletGetBalance(uid) {
     const snap = await db.collection("wallets").doc(uid).get();
     return snap.exists ? Number(snap.data().balance || 0) : 0;
   }
@@ -589,7 +587,7 @@
     message("loginMsg", "এই অ্যাকাউন্টটি Admin বা Phone Customer হিসেবে অনুমোদিত নয়।", "err");
   });
   function stopListeners(){ unsubscribers.forEach(fn => fn()); unsubscribers=[]; }
-  function startListeners(){
+  function startListeners(){walletLoadPending();
     const watch = (collection, callback) => {
       const unsub = db.collection(collection).orderBy("createdAt","desc").onSnapshot(
         snap => callback(snap.docs.map(d => ({id:d.id,...d.data()}))),
