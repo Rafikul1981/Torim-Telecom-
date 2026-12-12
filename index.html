@@ -405,6 +405,198 @@
         err => message("notice", "ডেটা লোড হয়নি: " + friendlyError(err), "err")
       );
       unsubscribers.push(unsub);
+  // ===== TORIM TELECOM WALLET =====
+
+  async function walletGetBalance(uid) {
+    const snap = await db.collection("wallets").doc(uid).get();
+    return snap.exists ? Number(snap.data().balance || 0) : 0;
+  }
+
+  async function walletShowCustomer() {
+    if (!currentUser || !currentUser.phoneNumber) return;
+
+    try {
+      const balance = await walletGetBalance(currentUser.uid);
+      $("walletBalance").textContent = money(balance);
+    } catch (e) {
+      $("walletMessage").textContent =
+        "Wallet তথ্য পাওয়া যায়নি: " + friendlyError(e);
+    }
+  }
+
+  $("walletSubmitBtn").addEventListener("click", async () => {
+    if (!currentUser || !currentUser.phoneNumber) {
+      return alert("গ্রাহক লগইন প্রয়োজন।");
+    }
+
+    const method = $("walletMethod").value;
+    const sender = $("walletSender").value.trim();
+    const amount = Number($("walletAmount").value);
+    const trx = $("walletTrx").value.trim();
+
+    if (!sender || !trx || !Number.isFinite(amount) ||
+        amount < 10 || amount > 50000) {
+      return alert("সঠিক নম্বর, Transaction ID ও ১০–৫০,০০০ টাকার পরিমাণ দিন।");
+    }
+
+    try {
+      await db.collection("walletRequests").add({
+        uid: currentUser.uid,
+        method,
+        sender,
+        amount,
+        trx,
+        status: "pending",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      $("walletMessage").textContent =
+        "আপনার অনুরোধ জমা হয়েছে। Admin যাচাই করে অনুমোদন করবেন।";
+
+      $("walletSender").value = "";
+      $("walletAmount").value = "";
+      $("walletTrx").value = "";
+    } catch (e) {
+      $("walletMessage").textContent =
+        "অনুরোধ জমা হয়নি: " + friendlyError(e);
+    }
+  });
+
+  async function walletLoadPending() {
+    if (!currentUser || currentUser.uid !== ADMIN_UID) return;
+
+    const box = $("walletPendingList");
+    box.textContent = "লোড হচ্ছে...";
+
+    try {
+      const snap = await db.collection("walletRequests")
+        .where("status", "==", "pending").get();
+
+      box.innerHTML = "";
+
+      if (snap.empty) {
+        box.textContent = "কোনো অপেক্ষমাণ অনুরোধ নেই।";
+        return;
+      }
+
+      snap.forEach(doc => {
+        const x = doc.data();
+        const item = document.createElement("div");
+        item.className = "card";
+
+        const info = document.createElement("p");
+        info.textContent =
+          "মাধ্যম: " + x.method +
+          " | নম্বর: " + x.sender +
+          " | টাকা: " + money(x.amount) +
+          " | TrxID: " + x.trx;
+
+        const approve = document.createElement("button");
+        approve.textContent = "যাচাই করে অনুমোদন";
+        approve.addEventListener("click", () => walletApprove(doc.id));
+
+        item.append(info, approve);
+        box.appendChild(item);
+      });
+    } catch (e) {
+      box.textContent = "তথ্য লোড হয়নি: " + friendlyError(e);
+    }
+  }
+
+  async function walletApprove(requestId) {
+    if (!currentUser || currentUser.uid !== ADMIN_UID) {
+      return alert("Admin অনুমতি প্রয়োজন।");
+    }
+
+    if (!confirm("পেমেন্ট সত্যিই যাচাই করেছেন?")) return;
+
+    const requestRef = db.collection("walletRequests").doc(requestId);
+
+    try {
+      await db.runTransaction(async transaction => {
+        const requestSnap = await transaction.get(requestRef);
+
+        if (!requestSnap.exists) throw new Error("অনুরোধ পাওয়া যায়নি।");
+
+        const request = requestSnap.data();
+
+        if (request.status !== "pending") {
+          throw new Error("এই অনুরোধ আগে অনুমোদিত হয়েছে।");
+        }
+
+        const walletRef = db.collection("wallets").doc(request.uid);
+        const walletSnap = await transaction.get(walletRef);
+
+        const oldBalance = walletSnap.exists
+          ? Number(walletSnap.data().balance || 0) : 0;
+
+        transaction.set(walletRef, {
+          balance: oldBalance + Number(request.amount),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        transaction.update(requestRef, {
+          status: "approved",
+          approvedBy: currentUser.uid,
+          approvedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      });
+
+      alert("Wallet-এ টাকা যোগ হয়েছে।");
+      await walletLoadPending();
+    } catch (e) {
+      alert("অনুমোদন হয়নি: " + friendlyError(e));
+    }
+  }
+
+  $("walletRefreshBtn").addEventListener("click", walletLoadPending);
+
+  $("adminWalletAddBtn").addEventListener("click", async () => {
+    if (!currentUser || currentUser.uid !== ADMIN_UID) {
+      return alert("Admin অনুমতি প্রয়োজন।");
+    }
+
+    const uid = $("adminWalletUid").value.trim();
+    const amount = Number($("adminWalletAmount").value);
+
+    if (!uid || !Number.isFinite(amount) || amount <= 0) {
+      return alert("সঠিক Customer UID ও টাকার পরিমাণ দিন।");
+    }
+
+    try {
+      const walletRef = db.collection("wallets").doc(uid);
+
+      await db.runTransaction(async transaction => {
+        const snap = await transaction.get(walletRef);
+        const oldBalance = snap.exists
+          ? Number(snap.data().balance || 0) : 0;
+
+        transaction.set(walletRef, {
+          balance: oldBalance + amount,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      });
+
+      await db.collection("walletRequests").add({
+        uid,
+        amount,
+        method: "Admin Credit",
+        status: "admin_added",
+        approvedBy: currentUser.uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      $("adminWalletMessage").textContent =
+        "গ্রাহকের Wallet-এ টাকা যোগ হয়েছে।";
+
+      $("adminWalletUid").value = "";
+      $("adminWalletAmount").value = "";
+    } catch (e) {
+      $("adminWalletMessage").textContent =
+        "টাকা যোগ হয়নি: " + friendlyError(e);
+    }
+  });
+
     };
     watch("customers", data => { customers=data; renderCustomers(); fillSelects(); renderStats(); });
     watch("agents", data => { agents=data; renderAgents(); fillSelects(); renderStats(); });
