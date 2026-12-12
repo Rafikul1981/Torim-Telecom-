@@ -3,7 +3,9 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" 
+content="width=device-width,
+initial-scale=1">
 <title>Torim Telecom</title>
 <style>
 
@@ -111,10 +113,7 @@
 </div>
 
  <section id="customerPanel" class="hidden"> 
-    <div class="card">
-      <div class="row">
-        <div><h2>Customer Dashboard</h2><div class="muted">স্বাগতম, <span id="customerDisplayName">গ্রাহক</span></div></div><div class="card">
-  <h2>আমার Wallet</h2>
+   $("customerDisplayName").textContent = snap.exists && snap.data().name ? snap.data().name : "গ্রাহক";await walletShowCustomer();
         <button class="secondary" id="customerLogoutBtn">লগআউট</button>
       </div>
       <div class="stat" style="margin-top:12px">নিবন্ধিত মোবাইল<strong id="customerDisplayPhone">—</strong></div>
@@ -608,7 +607,50 @@
     message("loginMsg", "এই অ্যাকাউন্টটি Admin বা Phone Customer হিসেবে অনুমোদিত নয়।", "err");
   });
   function stopListeners(){ unsubscribers.forEach(fn => fn()); unsubscribers=[]; }
-  function startListeners(){walletLoadPending();
+  
+function startListeners(){
+  walletLoadPending();
+
+  const watch = (collection, callback) => {
+    const unsub = db.collection(collection)
+      .orderBy("createdAt", "desc")
+      .onSnapshot(
+        snap => callback(snap.docs.map(d => ({
+          id: d.id,
+          ...d.data()
+        }))),
+        err => message("notice", "ডেটা লোড হয়নি: " + friendlyError(err), "err")
+      );
+
+    unsubscribers.push(unsub);
+  };
+
+  watch("customers", data => {
+    customers = data;
+    renderCustomers();
+    fillSelects();
+    renderStats();
+  });
+
+  watch("agents", data => {
+    agents = data;
+    renderAgents();
+    fillSelects();
+    renderStats();
+  });
+
+  watch("transactions", data => {
+    transactions = data;
+    renderHistory();
+    renderStats();
+  });
+
+  watch("accounts", data => {
+    entries = data;
+    renderStats();
+  });
+}
+
     const watch = (collection, callback) => {
       const unsub = db.collection(collection).orderBy("createdAt","desc").onSnapshot(
         snap => callback(snap.docs.map(d => ({id:d.id,...d.data()}))),
