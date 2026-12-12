@@ -597,62 +597,7 @@
         err => message("notice", "ডেটা লোড হয়নি: " + friendlyError(err), "err")
       );
       unsubscribers.push(unsub);
-  // ===== TORIM TELECOM WALLET =====
 
-  async function walletGetBalance(uid) {
-    const snap = await db.collection("wallets").doc(uid).get();
-    return snap.exists ? Number(snap.data().balance || 0) : 0;
-  }
-
-  async function walletShowCustomer() {
-    if (!currentUser || !currentUser.phoneNumber) return;
-
-    try {
-      const balance = await walletGetBalance(currentUser.uid);
-      $("walletBalance").textContent = money(balance);
-    } catch (e) {
-      $("walletMessage").textContent =
-        "Wallet তথ্য পাওয়া যায়নি: " + friendlyError(e);
-    }
-  }
-
-  $("walletSubmitBtn").addEventListener("click", async () => {
-    if (!currentUser || !currentUser.phoneNumber) {
-      return alert("গ্রাহক লগইন প্রয়োজন।");
-    }
-
-    const method = $("walletMethod").value;
-    const sender = $("walletSender").value.trim();
-    const amount = Number($("walletAmount").value);
-    const trx = $("walletTrx").value.trim();
-
-    if (!sender || !trx || !Number.isFinite(amount) ||
-        amount < 10 || amount > 50000) {
-      return alert("সঠিক নম্বর, Transaction ID ও ১০–৫০,০০০ টাকার পরিমাণ দিন।");
-    }
-
-    try {
-      await db.collection("walletRequests").add({
-        uid: currentUser.uid,
-        method,
-        sender,
-        amount,
-        trx,
-        status: "pending",
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      });
-
-      $("walletMessage").textContent =
-        "আপনার অনুরোধ জমা হয়েছে। Admin যাচাই করে অনুমোদন করবেন।";
-
-      $("walletSender").value = "";
-      $("walletAmount").value = "";
-      $("walletTrx").value = "";
-    } catch (e) {
-      $("walletMessage").textContent =
-        "অনুরোধ জমা হয়নি: " + friendlyError(e);
-    }
-  });
 
   async function walletLoadPending() {
     if (!currentUser || currentUser.uid !== ADMIN_UID) return;
