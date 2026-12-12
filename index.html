@@ -597,8 +597,7 @@
       );
       unsubscribers.push(unsub);
 
-
-  async function walletLoadPending() {
+ async function walletLoadPending() {
     if (!currentUser || currentUser.uid !== ADMIN_UID) return;
 
     const box = $("walletPendingList");
