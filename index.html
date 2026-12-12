@@ -79,6 +79,35 @@
     <div id="customerLoginMsg" aria-live="polite"></div>
   </section>
 
+<div class="card">
+  <h2>আমার Wallet</h2>
+  <div class="stat">
+    বর্তমান ব্যালেন্স
+    <strong id="walletBalance">৳০</strong>
+  </div>
+
+  <h3 style="margin-top:18px">Wallet-এ টাকা যোগ করুন</h3>
+
+  <label>পেমেন্ট মাধ্যম</label>
+  <select id="walletMethod">
+    <option value="bKash">bKash</option>
+    <option value="Nagad">Nagad</option>
+    <option value="Rocket">Rocket</option>
+  </select>
+
+  <label>যে নম্বর থেকে টাকা পাঠিয়েছেন</label>
+  <input id="walletSender" placeholder="01XXXXXXXXX">
+
+  <label>টাকার পরিমাণ</label>
+  <input id="walletAmount" type="number" min="10" placeholder="টাকার পরিমাণ">
+
+  <label>Transaction ID</label>
+  <input id="walletTrx" placeholder="Transaction ID">
+
+  <button id="walletSubmitBtn">টাকা যোগের অনুরোধ পাঠান</button>
+  <div id="walletMessage" aria-live="polite"></div>
+</div>
+
   <section id="customerPanel" class="hidden">
     <div class="card">
       <div class="row">
